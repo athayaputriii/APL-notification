@@ -1,0 +1,475 @@
+{
+  "info": {
+    "name": "K5 - Notification Service",
+    "description": "Collection untuk testing Kelompok 5 — Freelance Hub Notification Service.\n\n**Setup:**\n1. Import collection ini ke Postman\n2. Buat Environment baru (lihat instruksi di bawah)\n3. Set variable `base_url` = `http://localhost:8080`\n4. Set variable `jwt_token` dengan token dari Kelompok 1 (opsional, untuk endpoint yang butuh auth)\n\n**Urutan test yang disarankan:**\n1. Health Check\n2. Projects → POST (buat proyek)\n3. Projects → GET (lihat daftar)\n4. Announcements → POST Accept (trigger email)\n5. Notifications → GET Stats (lihat log)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+    { "key": "jwt_token", "value": "", "type": "string" },
+    { "key": "project_id", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health",
+            "description": "Cek apakah service berjalan. Tidak butuh auth, tidak butuh DB."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status ok', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.equal('ok');",
+                  "  pm.expect(body.service).to.equal('kelompok5-notify');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Log semua notifikasi yang pernah terkirim (email, skill-match, dsb.)",
+      "item": [
+        {
+          "name": "GET - Semua Notifikasi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/notifications",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications"]
+            },
+            "description": "Ambil semua log notifikasi. Bisa filter dengan query params."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response punya field success dan data', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('success', true);",
+                  "  pm.expect(body).to.have.property('data').that.is.an('array');",
+                  "  pm.expect(body).to.have.property('total');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Filter by Type",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/notifications?type=email&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications"],
+              "query": [
+                { "key": "type", "value": "email", "description": "Filter: email | skill_match | project_accepted" },
+                { "key": "limit", "value": "10", "description": "Jumlah maksimum record (default 100)" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET - Filter by User Email",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/notifications?user_email=talent@example.com",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications"],
+              "query": [
+                { "key": "user_email", "value": "talent@example.com" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET - Notifikasi Per User Email",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/notifications/user/talent@example.com",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications", "user", "talent@example.com"]
+            },
+            "description": "Ambil 50 notifikasi terbaru milik satu email."
+          }
+        },
+        {
+          "name": "GET - Statistik Notifikasi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/notifications/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications", "stats"]
+            },
+            "description": "Ringkasan: berapa notifikasi per type dan status."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Data berupa array', () => {",
+                  "  pm.expect(pm.response.json().data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Announcements",
+      "description": "Pengumuman proyek + trigger email penerimaan anggota",
+      "item": [
+        {
+          "name": "GET - Semua Pengumuman",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/announcements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "announcements"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Data adalah array', () => {",
+                  "  pm.expect(pm.response.json().data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Pengumuman by Project ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/announcements/project/{{project_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "announcements", "project", "{{project_id}}"]
+            },
+            "description": "Data di-cache Redis 1 jam. Lihat field `from_cache` di response untuk tahu apakah dari cache atau DB."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 atau 404', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Ada field from_cache', () => {",
+                  "    pm.expect(pm.response.json()).to.have.property('from_cache');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Accept (Trigger Email Penerimaan)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/announcements/accept",
+              "host": ["{{base_url}}"],
+              "path": ["api", "announcements", "accept"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"project_id\": \"{{project_id}}\",\n  \"user_email\": \"talent@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Menambahkan user ke project_members, membuat announcement bertipe 'acceptance', dan mengirim email selamat datang.\n\n**Perlu:**\n- `project_id` harus sudah ada di tabel `projects`\n- `user_email` opsional (jika kosong, ambil user pertama di cache)\n- SMTP harus dikonfigurasi di `.env`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 atau 4xx', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 404]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Email terkirim', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.be.true;",
+                  "    pm.expect(body.message).to.include('@');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "description": "Cache proyek dari kelompok lain + trigger skill-match alert",
+      "item": [
+        {
+          "name": "GET - Semua Proyek",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/projects",
+              "host": ["{{base_url}}"],
+              "path": ["api", "projects"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response success true', () => {",
+                  "  pm.expect(pm.response.json().success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Proyek by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/projects/{{project_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "projects", "{{project_id}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 atau 404', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Buat Proyek Baru",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/projects",
+              "host": ["{{base_url}}"],
+              "path": ["api", "projects"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Website E-Commerce Toko Baju\",\n  \"description\": \"Membangun toko online lengkap dengan fitur keranjang belanja dan payment gateway\",\n  \"required_skills\": [\"React\", \"Node.js\", \"PostgreSQL\"],\n  \"budget\": 15000000,\n  \"client_name\": \"PT Maju Jaya\",\n  \"external_project_id\": \"EXT-001\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Menyimpan proyek ke cache dan otomatis mengirim skill-match email ke talent yang skill-nya cocok.\n\n**Wajib:** `title`, `required_skills` (array, minimal 1 item)\n**Opsional:** `description`, `budget`, `client_name`, `external_project_id`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Proyek berhasil dibuat', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.be.true;",
+                  "  pm.expect(body.data).to.have.property('id');",
+                  "  // Simpan project_id untuk request berikutnya",
+                  "  pm.collectionVariables.set('project_id', body.data.id);",
+                  "});",
+                  "pm.test('Ada notification_summary', () => {",
+                  "  pm.expect(pm.response.json().notification_summary).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Buat Proyek (Validasi Gagal)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/projects",
+              "host": ["{{base_url}}"],
+              "path": ["api", "projects"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Tidak ada title dan required_skills\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Harus mengembalikan 400 karena title dan required_skills tidak ada."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Ada pesan error', () => {",
+                  "  pm.expect(pm.response.json().error).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Hapus Proyek",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/projects/{{project_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "projects", "{{project_id}}"]
+            },
+            "description": "Hapus proyek dari cache. Gunakan setelah POST berhasil dan project_id sudah di-set."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success true', () => {",
+                  "  pm.expect(pm.response.json().success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PDF",
+      "description": "Generate kontrak PDF dan lihat daftar kontrak yang pernah digenerate",
+      "item": [
+        {
+          "name": "POST - Generate Kontrak PDF",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/pdf/contract",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pdf", "contract"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"project\": {\n    \"id\": \"{{project_id}}\",\n    \"title\": \"Website E-Commerce Toko Baju\",\n    \"budget\": 15000000,\n    \"client_name\": \"PT Maju Jaya\",\n    \"description\": \"Membangun toko online lengkap\"\n  },\n  \"user\": {\n    \"id\": \"user-001\",\n    \"name\": \"Budi Santoso\",\n    \"email\": \"budi@example.com\"\n  },\n  \"members\": [\n    { \"name\": \"Citra Dewi\", \"email\": \"citra@example.com\", \"status\": \"accepted\" }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Generate dokumen kontrak dalam format PDF dan langsung download.\n\n**Catatan:** Response bukan JSON — berupa file PDF binary. Di Postman, klik 'Save Response' untuk menyimpan file."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Type adalah PDF', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('pdf');",
+                  "});",
+                  "pm.test('Ada Content-Disposition attachment', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Generate PDF (Validasi Gagal)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/pdf/contract",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pdf", "contract"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": []\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Harus mengembalikan 400 karena project dan user tidak ada."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Daftar Kontrak",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/pdf/contracts",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pdf", "contracts"]
+            },
+            "description": "Lihat riwayat semua kontrak PDF yang pernah digenerate (50 terbaru)."
+          }
+        }
+      ]
+    }
+  ]
+}

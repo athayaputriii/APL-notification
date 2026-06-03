@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Environment variables (JANGAN pernah commit .env)
+.env
+.env.local
+.env.production
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker volumes & data
+postgres_data/
+notify_data/
+
+# Coverage & test results
+coverage/
+.nyc_output/
+
+# Build output
+dist/
+build/
+
+# Editor & IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+tmp/
+temp/
+

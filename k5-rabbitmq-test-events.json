@@ -1,0 +1,282 @@
+{
+  "description": "K5 RabbitMQ Test Events — publish manual via dashboard http://localhost:15672 atau server dosen",
+  "cara_pakai": "Buka dashboard RabbitMQ → Exchanges → pilih exchange sesuai kolom 'exchange' → Publish message → isi routing_key dan payload",
+  "events": [
+
+    {
+      "no": 1,
+      "nama": "K1 — User Baru Register",
+      "exchange": "identity.events",
+      "routing_key": "user.registered",
+      "yang_terjadi": "User disimpan ke users_cache, log welcome dibuat",
+      "payload": {
+        "userId": "user-001",
+        "payload": {
+          "email": "talent@gmail.com",
+          "name": "TALENT KITA NI",
+          "role": "talent",
+          "skills": ["React", "Node.js", "PostgreSQL"]
+        }
+      }
+    },
+
+    {
+      "no": 2,
+      "nama": "K1 — User Baru Register (fallback tracker.events)",
+      "exchange": "tracker.events",
+      "routing_key": "user.registered",
+      "yang_terjadi": "Sama seperti no.1, fallback jika K1 pakai tracker.events",
+      "payload": {
+        "userId": "user-002",
+        "payload": {
+          "email": "talent2@gmail.com",
+          "name": "TALENT PO",
+          "role": "talent",
+          "skills": ["UI/UX", "Figma", "Database"]
+        }
+      }
+    },
+
+    {
+      "no": 3,
+      "nama": "K1 — User Dinonaktifkan",
+      "exchange": "identity.events",
+      "routing_key": "user.deactivated",
+      "yang_terjadi": "User di-set is_active=false di users_cache, log dibuat",
+      "payload": {
+        "userId": "admin-001",
+        "payload": {
+          "targetUserId": "user-001",
+          "targetEmail": "talent@gmail.com"
+        }
+      }
+    },
+
+    {
+      "no": 4,
+      "nama": "K1 — User Dinonaktifkan (fallback tracker.events)",
+      "exchange": "tracker.events",
+      "routing_key": "user.deactivated",
+      "yang_terjadi": "Sama seperti no.3, fallback jika K1 pakai tracker.events",
+      "payload": {
+        "userId": "admin-001",
+        "payload": {
+          "targetUserId": "user-002",
+          "targetEmail": "talent2@gmail.com"
+        }
+      }
+    },
+
+    {
+      "no": 5,
+      "nama": "K1 — Proyek Selesai",
+      "exchange": "tracker.events",
+      "routing_key": "project.completed",
+      "yang_terjadi": "Log project_completed dibuat",
+      "payload": {
+        "userId": "user-001",
+        "payload": {
+          "projectId": "proj-001",
+          "tokenId": "token-abc",
+          "ipfsUri": "ipfs://QmXyz123",
+          "completionDate": "2026-06-02T10:00:00Z"
+        }
+      }
+    },
+
+    {
+      "no": 6,
+      "nama": "K2 — Status Bid Diupdate",
+      "exchange": "notification.events",
+      "routing_key": "notification.bid.status.updated",
+      "yang_terjadi": "Email status bid dikirim ke freelancer, log bid_status dibuat",
+      "payload": {
+        "bidId": "bid-001",
+        "freelancerEmail": "talent@gmail.com",
+        "projectId": "proj-001",
+        "projectTitle": "Aplikasi Absensi Kampus",
+        "status": "accepted"
+      }
+    },
+
+    {
+      "no": 7,
+      "nama": "K2 — Deal Dikonfirmasi",
+      "exchange": "notification.events",
+      "routing_key": "notification.deal.confirmed",
+      "yang_terjadi": "Email konfirmasi deal dikirim ke freelancer, log deal_confirmed dibuat",
+      "payload": {
+        "projectId": "proj-001",
+        "projectTitle": "Aplikasi Absensi Kampus",
+        "freelancerEmail": "talent@gmail.com",
+        "freelancerName": "TALENT KITA NI"
+      }
+    },
+
+    {
+      "no": 8,
+      "nama": "K2 — Counter Offer",
+      "exchange": "notification.events",
+      "routing_key": "notification.counter.offer",
+      "yang_terjadi": "Log counter_offer dibuat (tidak kirim email)",
+      "payload": {
+        "projectId": "proj-001",
+        "projectTitle": "Aplikasi Absensi Kampus",
+        "freelancerEmail": "talent@gmail.com"
+      }
+    },
+
+    {
+      "no": 9,
+      "nama": "K3 — Skills Profile Diupdate",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.profile.skills.updated",
+      "yang_terjadi": "Skills user diupdate di users_cache, cek proyek yang cocok, kirim email skill-match jika ada",
+      "payload": {
+        "userId": "user-001",
+        "payload": {
+          "email": "talent@gmail.com",
+          "name": "TALENT KITA NI",
+          "skills": ["React", "Node.js", "PostgreSQL"]
+        }
+      }
+    },
+
+    {
+      "no": 10,
+      "nama": "K3 — Member Bergabung ke Tim",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.team.member.joined",
+      "yang_terjadi": "Email penerimaan tim dikirim ke member, log team_joined dibuat",
+      "payload": {
+        "userId": "leader-001",
+        "payload": {
+          "teamId": "team-001",
+          "teamName": "Tim Alpha",
+          "studentId": "user-001",
+          "studentEmail": "talent@gmail.com",
+          "studentName": "TALENT KITA NI"
+        }
+      }
+    },
+
+    {
+      "no": 11,
+      "nama": "K3 — Member Dikeluarkan dari Tim",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.team.member.removed",
+      "yang_terjadi": "Log team_removed dibuat (tidak kirim email)",
+      "payload": {
+        "payload": {
+          "teamId": "team-001",
+          "teamName": "Tim Alpha",
+          "studentEmail": "talent@gmail.com"
+        }
+      }
+    },
+
+    {
+      "no": 12,
+      "nama": "K4 — Milestone Dibuat",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.milestone.created",
+      "yang_terjadi": "Log milestone_created dibuat (cari email student dari users_cache by studentId)",
+      "catatan": "studentId harus sudah ada di users_cache agar email ter-log",
+      "payload": {
+        "milestoneId": "mile-001",
+        "employerId": "user-client-001",
+        "studentId": "user-001",
+        "status": "pending",
+        "deadline": "2026-12-31T17:00:00Z",
+        "occurredAt": "2026-06-02T10:00:00Z"
+      }
+    },
+
+    {
+      "no": 13,
+      "nama": "K4 — Milestone Diupdate",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.milestone.updated",
+      "yang_terjadi": "Log milestone_updated dibuat",
+      "catatan": "studentId harus sudah ada di users_cache",
+      "payload": {
+        "milestoneId": "mile-001",
+        "studentId": "user-001",
+        "deadline": "2027-01-15T17:00:00Z",
+        "occurredAt": "2026-06-02T11:00:00Z"
+      }
+    },
+
+    {
+      "no": 14,
+      "nama": "K4 — Submission Masuk",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.submission.posted",
+      "yang_terjadi": "Log submission_posted dibuat (tidak kirim email)",
+      "payload": {
+        "submissionId": "sub-001",
+        "milestoneId": "mile-001",
+        "studentId": "user-001"
+      }
+    },
+
+    {
+      "no": 15,
+      "nama": "K4 — Submission Disetujui",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.submission.approved",
+      "yang_terjadi": "Email payment disbursement dikirim ke student, log payment_disbursement dibuat",
+      "catatan": "studentId harus sudah ada di users_cache agar email terkirim",
+      "payload": {
+        "submissionId": "sub-001",
+        "milestoneId": "mile-001",
+        "studentId": "user-001",
+        "reviewerId": "user-client-001",
+        "approvedBy": "user-client-001",
+        "approvedAt": "2026-06-02T12:00:00Z",
+        "occurredAt": "2026-06-02T12:00:00Z"
+      }
+    },
+
+    {
+      "no": 16,
+      "nama": "K4 — Submission Ditolak",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.submission.rejected",
+      "yang_terjadi": "Email penolakan dikirim ke student, log submission_rejected dibuat",
+      "catatan": "studentId harus sudah ada di users_cache agar email terkirim",
+      "payload": {
+        "submissionId": "sub-002",
+        "milestoneId": "mile-001",
+        "studentId": "user-001",
+        "reviewerId": "user-client-001",
+        "occurredAt": "2026-06-02T13:00:00Z"
+      }
+    },
+
+    {
+      "no": 17,
+      "nama": "K4 — Submission Perlu Revisi",
+      "exchange": "tracker.events",
+      "routing_key": "tracker.submission.needs_revision",
+      "yang_terjadi": "Email revisi dikirim ke student, log submission_revision dibuat",
+      "catatan": "studentId harus sudah ada di users_cache agar email terkirim",
+      "payload": {
+        "submissionId": "sub-003",
+        "milestoneId": "mile-001",
+        "studentId": "user-001",
+        "reviewerId": "user-client-001",
+        "occurredAt": "2026-06-02T14:00:00Z"
+      }
+    }
+
+  ],
+
+  "urutan_testing_yang_disarankan": [
+    "1. Jalankan event no.1 (user.registered) dulu — supaya users_cache terisi",
+    "2. Jalankan event no.6 (bid.status.updated) — test email K2",
+    "3. Jalankan event no.10 (team.member.joined) — test email K3",
+    "4. Jalankan event no.15 (submission.approved) — test email K4",
+    "5. Cek hasil di Postman: GET {{BASE}}/notify/notifications/stats"
+  ]
+}
